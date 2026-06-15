@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>おひとり様老後 必要資金 計算機｜ひとりの老後にいくら足りないか</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ====== TOKENS ====== */
+:root{
+  --bg:#0a0a0f; --card:#0d1421; --border:#1e2d40; --border-strong:#2d4055;
+  --text:#f0f4f8; --muted:#94a5b8; --dim:#4a5568;
+  --red:#ef4444; --amber:#f59e0b; --cyan:#06b6d4; --green:#22c55e; --purple:#a855f7;
+  /* シリーズカラー：お金の現実＝グリーン×シアン */
+  --series-main:#22c55e; --series-sub:#06b6d4;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font-family:"Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;justify-content:center}
+.wrap{width:100%;max-width:480px;padding:20px 16px 60px;position:relative;overflow:hidden}
+.wrap::before{content:"";position:absolute;top:-120px;left:50%;transform:translateX(-50%);width:380px;height:380px;background:radial-gradient(circle,rgba(34,197,94,.16),transparent 70%);pointer-events:none;z-index:0}
+.num{font-family:"Orbitron",sans-serif}
+.hidden{display:none !important}
+section,header,footer{position:relative;z-index:1}
+
+/* ====== HEADER ====== */
+header{text-align:center;padding:8px 0 18px}
+.kicker{font-family:"Orbitron";font-size:11px;letter-spacing:3px;color:var(--series-sub);font-weight:700}
+h1{font-size:25px;font-weight:900;margin:8px 0 6px;line-height:1.35;letter-spacing:.5px}
+h1 .hl{color:var(--series-main)}
+.sub{font-size:12.5px;color:var(--muted);line-height:1.7}
+.price-badge{display:inline-block;margin-top:12px;font-family:"Orbitron";font-size:11px;font-weight:700;color:var(--series-sub);border:1px solid var(--border-strong);border-radius:20px;padding:5px 14px;letter-spacing:1px}
+
+/* ====== HERO VISUAL (SVG) ====== */
+.hero-visual{display:flex;justify-content:center;margin:14px 0 10px}
+
+/* ====== HERO IMPACT BOX ====== */
+.hero-impact{background:rgba(34,197,94,.06);border:1px solid var(--border-strong);border-radius:12px;padding:14px;margin:16px 0 12px;text-align:left}
+.hi-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.hi-item:last-child{border-bottom:none}
+.hi-icon{font-size:18px;flex-shrink:0;margin-top:2px}
+.hi-text{font-size:12px;color:var(--text);line-height:1.6}
+.hi-hl{color:var(--series-sub);font-weight:700}
+.hi-src{font-size:10px;color:var(--dim);margin-top:3px}
+
+/* ====== SECTION LABEL ====== */
+.section-label{font-family:"Orbitron",sans-serif;font-size:10px;letter-spacing:0.3em;color:var(--series-main);text-align:center;margin:20px 0 8px;font-weight:700}
+
+/* ====== CARD ====== */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 18px;margin:14px 0}
+.card-title{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:16px;letter-spacing:1px;display:flex;align-items:center;gap:7px}
+.card-title::before{content:"";width:3px;height:14px;background:var(--series-main);border-radius:2px}
+
+/* ====== SLIDER ====== */
+.field{margin-bottom:20px}
+.field:last-child{margin-bottom:0}
+.field-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:9px}
+.field-label{font-size:13px;font-weight:500;color:var(--text)}
+.field-val{font-family:"Orbitron";font-weight:700;font-size:17px;color:var(--series-sub)}
+.field-val small{font-size:11px;color:var(--muted);margin-left:2px}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;border-radius:5px;background:linear-gradient(90deg,var(--series-main),var(--series-sub));outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--series-main);box-shadow:0 0 10px rgba(34,197,94,.6);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--series-main);cursor:pointer}
+.field-hint{font-size:10.5px;color:var(--dim);margin-top:6px}
+.err{color:var(--red);font-size:11px;margin-top:8px;font-weight:700}
+
+/* ====== CTA BUTTON ====== */
+.btn{width:100%;border:none;border-radius:12px;padding:16px;font-family:"Noto Sans JP";font-size:15px;font-weight:900;color:#06240f;background:linear-gradient(90deg,var(--series-main),var(--series-sub));cursor:pointer;letter-spacing:1px;box-shadow:0 6px 20px rgba(34,197,94,.32);transition:transform .1s}
+.btn:active{transform:scale(.98)}
+.btn-ghost{background:transparent;border:1px solid var(--border-strong);color:var(--muted);box-shadow:none;font-size:13px;font-weight:700}
+
+/* ====== RESULT ====== */
+#result{animation:fadeIn .6s ease forwards}
+.fade-in{animation:fadeIn .6s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.verdict{text-align:center;padding:6px 0 4px}
+.verdict-tag{display:inline-block;font-family:"Orbitron";font-size:11px;font-weight:700;letter-spacing:2px;padding:5px 14px;border-radius:20px;margin-bottom:14px}
+.tag-light{color:var(--green);border:1px solid var(--green)}
+.tag-mid{color:var(--amber);border:1px solid var(--amber)}
+.tag-heavy{color:var(--red);border:1px solid var(--red)}
+.big-num{font-family:"Orbitron";font-weight:900;font-size:46px;line-height:1;color:var(--series-main);text-shadow:0 0 24px rgba(34,197,94,.45)}
+.big-unit{font-size:18px;color:var(--text);font-weight:700;margin-left:4px}
+.big-cap{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+
+/* ====== DONUT ====== */
+.donut-wrap{display:flex;justify-content:center;margin:18px 0 6px}
+.donut{position:relative;width:170px;height:170px}
+.donut svg{transform:rotate(-90deg)}
+.donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-score{font-family:"Orbitron";font-weight:900;font-size:38px;color:var(--series-sub)}
+.donut-label{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:2px;text-align:center;padding:0 6px}
+
+/* ====== STAT GRID ====== */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{background:#0a0f1a;border:1px solid var(--border);border-radius:12px;padding:14px 10px;text-align:center}
+.stat-v{font-family:"Orbitron";font-weight:700;font-size:20px;color:var(--text)}
+.stat-l{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4}
+
+/* ====== BREAKDOWN BARS ====== */
+.bd-row{margin:12px 0}
+.bd-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.bd-top .bd-v{font-family:"Orbitron";font-weight:700}
+.bd-bar{height:10px;border-radius:6px;background:#0a0f1a;overflow:hidden}
+.bd-fill{height:100%;border-radius:6px;width:0;transition:width 1.3s ease}
+.bd-need .bd-fill{background:linear-gradient(90deg,#ef4444,#f59e0b)}
+.bd-prep .bd-fill{background:linear-gradient(90deg,var(--series-main),var(--series-sub))}
+
+/* ====== IMPACT BOX ====== */
+.impact-box{background:linear-gradient(135deg,rgba(34,197,94,.1),rgba(6,182,212,.06));border:1px solid var(--border-strong);border-radius:12px;padding:15px;margin-top:14px}
+.impact-line{font-size:13px;line-height:1.85;color:var(--text)}
+.impact-line b{color:var(--series-sub)}
+.impact-src{font-size:10px;color:var(--dim);margin-top:10px;line-height:1.6}
+
+/* ====== IMPROVE CARD ====== */
+.improve-badge{display:inline-block;font-family:"Orbitron";font-size:10px;font-weight:700;letter-spacing:1px;color:var(--green);border:1px solid var(--green);border-radius:5px;padding:3px 9px;margin-bottom:10px}
+.improve-title{font-size:16px;font-weight:900;line-height:1.4;margin-bottom:14px}
+.improve-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}
+.improve-row:last-child{border-bottom:none}
+.improve-label{font-size:12px;color:var(--muted)}
+.improve-val{font-family:"Orbitron";font-weight:700;font-size:18px;color:var(--green)}
+.improve-summary{font-size:11.5px;color:var(--text);line-height:1.7;margin-top:12px;background:#0a0f1a;border-radius:10px;padding:12px}
+
+/* ====== PLAN ====== */
+.plan-step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.plan-step:last-child{border-bottom:none}
+.plan-no{flex:0 0 30px;height:30px;border-radius:8px;background:var(--series-main);color:#06240f;font-family:"Orbitron";font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.plan-txt{font-size:12.5px;line-height:1.6}
+.plan-txt b{color:var(--series-sub)}
+
+/* ====== AFFILIATE ====== */
+.aff-card{background:var(--card);border:1px solid var(--border-strong);border-radius:16px;padding:16px;margin:14px 0}
+.aff-header{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.aff-badge{font-family:"Orbitron";font-size:10px;font-weight:700;letter-spacing:1px;color:var(--series-sub);border:1px solid var(--series-sub);border-radius:5px;padding:3px 7px}
+.aff-title{font-size:12.5px;font-weight:700;color:var(--text);flex:1;line-height:1.4}
+.aff-pr{font-size:9.5px;font-weight:700;color:var(--dim);border:1px solid var(--dim);border-radius:4px;padding:2px 6px;letter-spacing:1px}
+.aff-items{display:flex;flex-direction:column;gap:10px}
+.aff-item{display:flex;align-items:center;gap:12px;background:#0a0f1a;border:1px solid var(--border);border-radius:12px;padding:13px 12px;text-decoration:none;color:inherit;transition:border-color .15s}
+.aff-item:active{border-color:var(--series-main)}
+.aff-item-emoji{font-size:26px;flex:0 0 auto}
+.aff-item-info{flex:1;min-width:0}
+.aff-item-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.aff-item-copy{font-size:11px;color:var(--muted);line-height:1.5}
+.aff-item-price{font-family:"Orbitron";font-size:11px;color:var(--series-sub);margin-top:4px;font-weight:700}
+.aff-item-arrow{color:var(--series-sub);font-size:18px;font-weight:700;flex:0 0 auto}
+.aff-note{font-size:10px;color:var(--dim);margin-top:12px;line-height:1.6}
+
+/* ====== NEXT TOOL / LINE ====== */
+.next-card{background:linear-gradient(135deg,#13203a,#0d1421);border:1px solid var(--series-main);border-radius:14px;padding:16px;margin:14px 0;text-align:center}
+.next-k{font-family:"Orbitron";font-size:10px;letter-spacing:2px;color:var(--series-main);font-weight:700}
+.next-t{font-size:14px;font-weight:900;margin:8px 0 4px;line-height:1.4}
+.next-s{font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:12px}
+.next-link{display:block;text-decoration:none;background:transparent;border:1px solid var(--series-sub);color:var(--series-sub);font-weight:800;font-size:12.5px;border-radius:10px;padding:12px;margin-top:8px}
+.line-cta{display:block;text-decoration:none;background:#06c755;color:#fff;font-weight:900;font-size:13px;border-radius:10px;padding:13px;margin-top:10px;letter-spacing:.5px}
+
+/* ====== SHARE / NOTE ====== */
+.share-row{display:flex;gap:10px;margin-top:6px}
+.share-row .btn{padding:13px}
+.note-banner{display:block;text-decoration:none;background:linear-gradient(135deg,#0d1421,#13203a);border:1px solid var(--series-sub);border-radius:14px;padding:16px;margin:14px 0;text-align:center}
+.note-banner .nb-k{font-family:"Orbitron";font-size:10px;letter-spacing:2px;color:var(--series-sub);font-weight:700}
+.note-banner .nb-t{font-size:14px;font-weight:900;color:var(--text);margin:7px 0 4px;line-height:1.4}
+.note-banner .nb-s{font-size:11px;color:var(--muted)}
+.note-banner .nb-price{font-family:"Orbitron";color:var(--series-sub);font-weight:700;margin-top:8px;font-size:13px}
+
+/* ====== FOOTER ====== */
+footer{text-align:center;margin-top:26px;padding-top:18px;border-top:1px solid var(--border)}
+.foot-links{font-size:11px;color:var(--muted);line-height:2}
+.disclaimer{font-size:10px;color:var(--muted);line-height:1.7;margin-top:14px;text-align:left;background:#0a0f1a;border:1px solid var(--border);border-radius:10px;padding:13px}
+.disclaimer-title{font-weight:700;color:var(--text);margin-bottom:6px;font-size:11px}
+.disclaimer p{margin:3px 0}
+.disclaimer b{color:var(--series-sub)}
+.logo{font-family:"Orbitron";font-weight:900;font-size:14px;letter-spacing:2px;color:var(--text);margin-top:16px}
+.logo span{color:var(--series-main)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--series-main);color:#06240f;font-size:13px;font-weight:700;padding:12px 22px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.5);transition:transform .35s;z-index:99}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ====== HEADER ====== -->
+  <header>
+    <div class="kicker">MONEY REALITY / SOLO RETIREMENT FUND</div>
+
+    <div class="hero-visual">
+      <svg width="140" height="92" viewBox="0 0 140 92">
+        <!-- 貯金箱 -->
+        <rect x="40" y="44" width="60" height="38" rx="14" fill="#0d1421" stroke="#22c55e" stroke-width="2.5"/>
+        <rect x="62" y="38" width="16" height="6" rx="3" fill="#22c55e"/>
+        <circle cx="92" cy="62" r="3" fill="#06b6d4"/>
+        <!-- コイン落下 -->
+        <g>
+          <circle cx="70" cy="14" r="7" fill="#f59e0b" stroke="#06240f" stroke-width="1">
+            <animate attributeName="cy" values="14;36;14" dur="2.2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.7;0.85;1" dur="2.2s" repeatCount="indefinite"/>
+          </circle>
+          <text x="70" y="18" font-family="Orbitron" font-size="8" fill="#06240f" font-weight="700" text-anchor="middle">
+            &#165;
+            <animate attributeName="y" values="18;40;18" dur="2.2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;1;0;1" keyTimes="0;0.7;0.85;1" dur="2.2s" repeatCount="indefinite"/>
+          </text>
+        </g>
+        <!-- 砂のような点（時間） -->
+        <circle cx="24" cy="30" r="2.5" fill="#22c55e" opacity="0.7"><animate attributeName="opacity" values="0.7;0.2;0.7" dur="1.8s" repeatCount="indefinite"/></circle>
+        <circle cx="118" cy="26" r="2" fill="#06b6d4" opacity="0.6"><animate attributeName="opacity" values="0.6;0.1;0.6" dur="2.3s" repeatCount="indefinite"/></circle>
+        <text x="70" y="68" font-family="Orbitron" font-size="13" fill="#22c55e" font-weight="700" text-anchor="middle">65+</text>
+      </svg>
+    </div>
+
+    <h1>ひとりの老後、<br><span class="hl">いくら足りない？</span></h1>
+    <p class="sub">年金だけでは届かない“自助資金”を可視化。<br>5つの入力で、足りない額と埋め方が分かります。</p>
+
+    <div class="hero-impact">
+      <div class="hi-item">
+        <span class="hi-icon">💰</span>
+        <div>
+          <div class="hi-text">
+            老後の備えとして話題になった目安は
+            <b class="hi-hl">約2,000万円</b>
+          </div>
+          <div class="hi-src">参考：金融審議会 市場WG報告書（2019）の試算・参考値</div>
+        </div>
+      </div>
+      <div class="hi-item">
+        <span class="hi-icon">🏦</span>
+        <div>
+          <div class="hi-text">
+            単身世帯（60代）の金融資産は中央値で
+            <b class="hi-hl">数百万円規模</b>にとどまる
+          </div>
+          <div class="hi-src">参考：金融広報中央委員会「家計の金融行動に関する世論調査」・参考値</div>
+        </div>
+      </div>
+      <div class="hi-item">
+        <span class="hi-icon">👤</span>
+        <div>
+          <div class="hi-text">
+            単身高齢者は今後さらに増える見込み
+            <b class="hi-hl">（最多世帯区分へ）</b>
+          </div>
+          <div class="hi-src">参考：国立社会保障・人口問題研究所 世帯数将来推計・参考値</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="price-badge">無料診断 / 改善シミュレーション付き</div>
+  </header>
+
+  <!-- ====== INPUT SECTION ====== -->
+  <section id="inputSection" class="card">
+    <div class="section-label">STEP 01 / YOUR MONEY DATA</div>
+    <div class="card-title">あなたの条件を入力</div>
+
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">現在の年齢</span>
+        <span class="field-val"><span id="ageV" class="num">35</span><small>歳</small></span>
+      </div>
+      <input type="range" id="age" min="25" max="70" step="1" value="35">
+      <div class="field-hint">65歳定年・90歳まで（参考値）で老後を試算します<br>※65歳以上を入力した場合は「すでに老後フェーズ」として取り崩しを試算します</div>
+    </div>
+
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">手取り年収</span>
+        <span class="field-val"><span id="incomeV" class="num">400</span><small>万円</small></span>
+      </div>
+      <input type="range" id="income" min="200" max="1500" step="5" value="400">
+      <div class="field-hint">おおよその手取りでOK</div>
+    </div>
+
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">現在の貯蓄・資産</span>
+        <span class="field-val"><span id="savV" class="num">300</span><small>万円</small></span>
+      </div>
+      <input type="range" id="sav" min="0" max="5000" step="10" value="300">
+      <div class="field-hint">預金・NISA・iDeCoなどの合計（ざっくりで可）</div>
+    </div>
+
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">毎月の積立額</span>
+        <span class="field-val"><span id="msaveV" class="num">3万円</span></span>
+      </div>
+      <input type="range" id="msave" min="0" max="20" step="0.5" value="3">
+      <div class="field-hint">いま貯金・投資に回せている毎月の金額</div>
+    </div>
+
+    <div class="field">
+      <div class="field-top">
+        <span class="field-label">老後に毎月使いたい生活費</span>
+        <span class="field-val"><span id="wishV" class="num">25</span><small>万円</small></span>
+      </div>
+      <input type="range" id="wish" min="15" max="45" step="1" value="25">
+      <div class="field-hint">ゆとりある単身老後の目安は月22〜26万円（参考値）</div>
+    </div>
+
+    <div id="inputErr" class="err hidden"></div>
+    <div style="margin-top:20px">
+      <button class="btn" id="calcBtn">老後にいくら足りないか計算する</button>
+    </div>
+  </section>
+
+  <!-- ====== RESULT SECTION ====== -->
+  <section id="result" class="hidden">
+
+    <div class="section-label">SHORTFALL / SURPLUS</div>
+    <div class="card">
+      <div class="verdict">
+        <div id="verdictTag" class="verdict-tag">判定</div>
+        <div>
+          <span id="bigNum" class="big-num num">0</span><span class="big-unit">万円</span>
+        </div>
+        <div class="big-cap" id="bigCap">年金・退職金・貯蓄を引いて、自分で備える額です</div>
+      </div>
+
+      <div class="donut-wrap">
+        <div class="donut">
+          <svg width="170" height="170" viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="72" fill="none" stroke="#1e2d40" stroke-width="14"/>
+            <circle id="donutArc" cx="85" cy="85" r="72" fill="none" stroke="url(#grad)" stroke-width="14"
+                    stroke-linecap="round" stroke-dasharray="452" stroke-dashoffset="452"/>
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#22c55e"/>
+                <stop offset="1" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="donut-center">
+            <div id="donutScore" class="donut-score num">0</div>
+            <div class="donut-label">老後資金<br>リスク指数</div>
+          </div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:10.5px;color:var(--dim);margin-top:4px">この指数は<b style="color:var(--muted)">高いほど、老後資金の備えに設計の余地がある</b>状態として算出します（0〜100・参考値）</div>
+    </div>
+
+    <!-- ====== BREAKDOWN ====== -->
+    <div class="card">
+      <div class="section-label">BREAKDOWN</div>
+      <div class="card-title">必要額 と 備えの内訳（参考値）</div>
+
+      <div class="bd-row bd-need">
+        <div class="bd-top"><span>老後に必要な自助資金</span><span class="bd-v" id="bdNeedV">0万円</span></div>
+        <div class="bd-bar"><div class="bd-fill" id="bdNeedFill"></div></div>
+      </div>
+      <div class="bd-row bd-prep">
+        <div class="bd-top"><span>いまの備え（年金外）</span><span class="bd-v" id="bdPrepV">0万円</span></div>
+        <div class="bd-bar"><div class="bd-fill" id="bdPrepFill"></div></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div id="statPension" class="stat-v num">0</div><div class="stat-l">老後の年金 総額(参考値)</div></div>
+        <div class="stat"><div id="statRetire" class="stat-v num">0</div><div class="stat-l">退職金(参考値)</div></div>
+        <div class="stat"><div id="statSaveTotal" class="stat-v num">0</div><div class="stat-l">65歳までの積立累計</div></div>
+        <div class="stat"><div id="statYtr" class="stat-v num">0</div><div class="stat-l">退職まで(年)</div></div>
+      </div>
+
+      <div class="impact-box">
+        <div id="impactLine" class="impact-line"></div>
+        <div class="impact-src">参考値：公的年金は単身モデル 月14万円、退職金 約1,000万円、老後25年（65〜90歳）、インフレ年1.5%で残期間中央値を複利調整して試算。介護・医療の自己負担上乗せを概算で加算しています。実際の数値は制度改定・個人差で変わります。本ツールは投資助言・税務助言ではありません。</div>
+      </div>
+    </div>
+
+    <!-- ====== IMPROVE SIMULATION ====== -->
+    <div class="card" id="improveCard">
+      <div class="section-label">IMPROVEMENT SIMULATION</div>
+      <div class="improve-badge">IF YOU IMPROVE</div>
+      <h3 class="improve-title">もし毎月+2万円積立・<br>老後の生活費-3万円にしたら</h3>
+      <div class="improve-rows">
+        <div class="improve-row">
+          <span class="improve-label">不足が縮む額</span>
+          <span class="improve-val num" id="improveCut">0万円</span>
+        </div>
+        <div class="improve-row">
+          <span class="improve-label">リスク指数の改善</span>
+          <span class="improve-val num" id="improveScore">0</span>
+        </div>
+        <div class="improve-row">
+          <span class="improve-label">改善後の不足/余裕</span>
+          <span class="improve-val num" id="improveGap">0万円</span>
+        </div>
+      </div>
+      <div class="improve-summary" id="improveSummary"></div>
+    </div>
+
+    <!-- ====== ACTION PLAN ====== -->
+    <div class="card">
+      <div class="section-label">ACTION DESIGN</div>
+      <div class="card-title">足りない額は“設計”で埋まる</div>
+      <div id="planBox"></div>
+    </div>
+
+    <!-- ====== AFFILIATE ====== -->
+    <div class="section-label">RECOMMENDED ITEMS</div>
+    <div id="affZone"></div>
+
+    <!-- ====== NEXT TOOL / LINE ====== -->
+    <div class="next-card">
+      <div class="next-k">NEXT DIAGNOSIS</div>
+      <div class="next-t">結婚した場合と比べると、いくら違う？</div>
+      <div class="next-s">独身の老後資金が見えたら、「結婚した道」との生涯差額も両方向で見ておくと、選択がもっと具体になります。</div>
+      <!-- ⚠️ 公開後にGitHub Pages実URLへ差し替え必須（#14は完成済み） -->
+      <a class="next-link" id="nextLink" href="https://mihairisk001.github.io/marriage-lifetime-pl/" target="_blank" rel="noopener">結婚しなかった生涯 損益計算機（無料）→</a>
+      <!-- ⚠️ 公開後にLINE実URLへ差し替え必須（現在は仮URL） -->
+      <a class="line-cta" id="lineCta" href="https://lin.ee/your-line-id" target="_blank" rel="noopener">LINEでおひとり様マネー設計の続きを受け取る →</a>
+    </div>
+
+    <!-- ====== NOTE BANNER ====== -->
+    <!-- ⚠️ 公開後にnote記事の実URLへ差し替え必須（現在は仮URL） -->
+    <a class="note-banner" id="noteBanner" href="https://note.com/takuma_body/n/solo-retirement-fund" target="_blank" rel="noopener">
+      <div class="nb-k">PREMIUM NOTE</div>
+      <div class="nb-t" id="noteTitle">おひとり様老後 必要資金｜不足ゼロ設計の全手順</div>
+      <div class="nb-s">年金の現実・新NISAの使い方・週次マネー設計まで</div>
+      <div class="nb-price">¥500 でいま読む →</div>
+    </a>
+
+    <!-- ====== SHARE ====== -->
+    <div class="card">
+      <div class="card-title">結果をシェアする</div>
+      <div class="share-row">
+        <button class="btn" id="shareX">Xでシェア</button>
+        <button class="btn btn-ghost" id="copyBtn">結果をコピー</button>
+      </div>
+    </div>
+
+    <div style="margin-top:8px">
+      <button class="btn btn-ghost" id="restartBtn">もう一度診断する</button>
+    </div>
+  </section>
+
+  <!-- ====== FOOTER ====== -->
+  <footer>
+    <div class="foot-links">姉妹ツール：結婚しなかった生涯 損益計算機 / FIRE達成率現実診断 / 完璧主義時間損失計算機</div>
+    <div class="disclaimer">
+      <div class="disclaimer-title">⚠️ ご利用にあたって</div>
+      <p>このツールの算出結果は、公開統計と一般的なシミュレーションに基づく<b>参考値</b>です。</p>
+      <p>公的年金・退職金・インフレ・運用利回りは制度や市況により変動します。</p>
+      <p>本ツールは医療診断・投資助言・法的判断・税務助言ではありません。</p>
+      <p>結果は関心喚起を目的とした参考値であり、正確性を保証するものではありません。</p>
+      <p>資産形成は自己責任です。重要な意思決定は、必ず専門家にご相談ください。掲載商品（PR）は薬機法に配慮した表現で紹介しています。効果には個人差があります。</p>
+    </div>
+    <div class="logo">TAKUMA<span>.</span>BODY</div>
+  </footer>
+
+</div>
+
+<div class="toast" id="toast">コピーしました</div>
+
+<script>
+/* ====== HELPERS ====== */
+const $ = id => document.getElementById(id);
+const show = el => el.classList.remove('hidden');
+const hide = el => el.classList.add('hidden');
+
+function fmtMan(man){
+  man = Math.round(man);
+  const sign = man < 0 ? '-' : '';
+  const a = Math.abs(man);
+  if (a >= 10000) {
+    const oku = a / 10000;
+    return sign + (oku % 1 === 0 ? oku.toFixed(0) : oku.toFixed(1)) + '億' + (a % 10000 ? (a % 10000) + '万円' : '円');
+  }
+  return sign + a.toLocaleString() + '万円';
+}
+
+function fmtSave(v){
+  if (v < 1) return (v*10000).toLocaleString() + '円';
+  return (Number.isInteger(v) ? v : v.toFixed(1)) + '万円';
+}
+
+function countUp(el, target, duration=1500, isFloat=false){
+  let start=null;
+  const neg = target < 0;
+  const abs = Math.abs(target);
+  const frame=(ts)=>{
+    if(!start)start=ts;
+    const prog=Math.min((ts-start)/duration,1);
+    const ease=1-Math.pow(1-prog,3);
+    const val=abs*ease;
+    el.textContent=(neg?'-':'')+(isFloat?val.toFixed(1):Math.floor(val).toLocaleString());
+    if(prog<1)requestAnimationFrame(frame);
+    else el.textContent=(neg?'-':'')+(isFloat?abs.toFixed(1):Math.round(abs).toLocaleString());
+  };
+  requestAnimationFrame(frame);
+}
+
+/* ====== CONSTANTS (参考値) ====== */
+const RETIRE = 65;
+const LIFE = 90;
+const RETIRE_YEARS = LIFE - RETIRE;       // 25年
+const PENSION_SOLO_M = 14;                 // 公的年金 独身モデル 月14万（参考値）
+const RETIRE_BENEFIT = 1000;               // 退職金 万円（参考値）
+const INFLATION = 0.015;                    // 年1.5%（参考値）
+const SOLO_CARE = 500;                      // おひとり様 介護・医療上乗せ 万円（参考値）
+
+/* ====== AFFILIATE DATA (selected_affiliate.md 連動) ====== */
+const RAKUTEN_NOLTY = "https://hb.afl.rakuten.co.jp/ichiba/54b74390.483eab27.54b74391.b901bb92/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fnolty%2F6319%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJjb2wiOjEsImJidG4iOjEsInByb2QiOjAsImFtcCI6ZmFsc2V9";
+const RAKUTEN_NIGHT = "https://hb.afl.rakuten.co.jp/ichiba/54c608ed.24eaedf8.54c608ee.4c228213/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fduen1102%2F20000000%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D";
+const RAKUTEN_SOCKS = "https://hb.afl.rakuten.co.jp/ichiba/54be2163.9d61ed93.54be2164.e7644bae/?pc=https%3A%2F%2Fitem.rakuten.co.jp%2Fdmastore%2Fmegurina02%2F&link_type=hybrid_url&ut=eyJwYWdlIjoiaXRlbSIsInR5cGUiOiJoeWJyaWRfdXJsIiwic2l6ZSI6IjI0MHgyNDAiLCJuYW0iOjEsIm5hbXAiOiJyaWdodCIsImNvbSI6MSwiY29tcCI6ImRvd24iLCJwcmljZSI6MSwiYm9yIjoxLCJiYnRuIjoxLCJwcm9kIjowLCJhbXAiOmZhbHNlfQ%3D%3D";
+
+const ITEM = {
+  nolty: {emoji:"📓", name:"NOLTY ビジネス手帳", copy:"家計とお金の設計を見える化。続ける仕組みづくりのサポートに（個人差があります）", price:"¥1,500〜", url:RAKUTEN_NOLTY},
+  night: {emoji:"🌙", name:"DUEN ナイトプラス（GABA・テアニン配合）", copy:"将来不安で眠れない夜のリラックス習慣のサポートに（個人差があります）", price:"¥3,000前後", url:RAKUTEN_NIGHT},
+  socks: {emoji:"🦵", name:"プレスリム 着圧ソックス 夜用（一般医療機器）", copy:"立ち仕事・座り仕事の夜のむくみケアをサポートに。医療行為を推奨するものではありません（個人差があります）", price:"¥1,500〜", url:RAKUTEN_SOCKS}
+};
+
+function affItemHTML(it){
+  return `<a class="aff-item" href="${it.url}" target="_blank" rel="nofollow sponsored noopener">
+    <div class="aff-item-emoji">${it.emoji}</div>
+    <div class="aff-item-info">
+      <div class="aff-item-name">${it.name}（PR）</div>
+      <div class="aff-item-copy">${it.copy}</div>
+      <div class="aff-item-price">${it.price}</div>
+    </div>
+    <div class="aff-item-arrow">→</div>
+  </a>`;
+}
+
+function renderAff(score){
+  let title, items;
+  if(score < 35){
+    title = "備えは順調。お金の設計を磨く1点";
+    items = [ITEM.nolty];
+  } else if(score < 70){
+    title = "設計で埋まる。家計＋夜のセルフケア2点";
+    items = [ITEM.nolty, ITEM.night];
+  } else {
+    title = "今から立て直す。おひとり様フルセット";
+    items = [ITEM.nolty, ITEM.night, ITEM.socks];
+  }
+  const tags = items.map(it => affItemHTML(it)).join('');
+  return `<div class="aff-card">
+    <div class="aff-header">
+      <div class="aff-badge">ITEMS</div>
+      <div class="aff-title">${title}</div>
+      <div class="aff-pr">PR</div>
+    </div>
+    <div class="aff-items">${tags}</div>
+    <div class="aff-note">※当ブロックはアフィリエイトを含むPRです。価格は変動する場合があります。健康関連商品の効果には個人差があり、医療行為を推奨するものではありません。手帳・サプリは資産形成や特定の成果を保証するものではありません。</div>
+  </div>`;
+}
+
+/* ====== STATE ====== */
+let last = null;
+
+/* ====== INPUT BINDINGS ====== */
+const inputs = {
+  age:   {el:$('age'),   out:$('ageV')},
+  income:{el:$('income'),out:$('incomeV')},
+  sav:   {el:$('sav'),   out:$('savV')},
+  msave: {el:$('msave'), out:$('msaveV')},
+  wish:  {el:$('wish'),  out:$('wishV')}
+};
+Object.entries(inputs).forEach(([key, o])=>{
+  o.el.addEventListener('input', ()=>{
+    if (key === 'msave') {
+      o.out.textContent = fmtSave(parseFloat(o.el.value));
+    } else {
+      o.out.textContent = o.el.value;
+    }
+  });
+});
+
+/* ====== CALC LOGIC ====== */
+function infCoef(){ return Math.pow(1 + INFLATION, RETIRE_YEARS/2); }
+
+function compute(){
+  const age    = parseInt($('age').value,10);
+  const income = parseInt($('income').value,10);
+  const sav    = parseInt($('sav').value,10);
+  const msave  = parseFloat($('msave').value);
+  const wish   = parseInt($('wish').value,10);
+
+  const ytr = Math.max(0, RETIRE - age);
+  const retireYears = Math.max(1, LIFE - Math.max(age, RETIRE));
+  const inf = infCoef();
+
+  const shortfallMonthly = Math.max(0, wish - PENSION_SOLO_M);
+  const needLiving = shortfallMonthly * 12 * retireYears * inf;
+  const needCare   = SOLO_CARE * inf;
+  const need = needLiving + needCare;
+
+  const saveTotal = msave * 12 * ytr;
+  const prepared  = RETIRE_BENEFIT + sav + saveTotal;
+  const gap = need - prepared;
+
+  const pensionTotal = PENSION_SOLO_M * 12 * retireYears;
+
+  let score = 5 + (gap - (-2000)) / (6000 - (-2000)) * 90;
+  score += Math.max(0, age - 35) * 0.4;
+  score -= Math.max(0, (income - 400) / 100) * 1.5;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  return {age, income, sav, msave, wish, ytr, retireYears, need, needCare, prepared, gap, saveTotal, pensionTotal, score};
+}
+
+/* ====== IMPROVE ====== */
+function computeImprove(d){
+  const newMsave = Math.min(20, d.msave + 2);
+  const newWish  = Math.max(15, d.wish - 3);
+  const inf = infCoef();
+  const sm2 = Math.max(0, newWish - PENSION_SOLO_M);
+  const need2 = sm2*12*d.retireYears*inf + SOLO_CARE*inf;
+  const prepared2 = RETIRE_BENEFIT + d.sav + newMsave*12*d.ytr;
+  const gap2 = need2 - prepared2;
+  const cut = d.gap - gap2; // 不足が縮む額（正で改善）
+  let score2 = 5 + (gap2 - (-2000)) / (6000 - (-2000)) * 90;
+  score2 += Math.max(0, d.age - 35) * 0.4;
+  score2 -= Math.max(0, (d.income - 400) / 100) * 1.5;
+  score2 = Math.max(0, Math.min(100, Math.round(score2)));
+  const scoreImp = Math.max(0, d.score - score2);
+  return {cut, gap2, scoreImp, newMsave, newWish};
+}
+
+/* ====== PLAN ====== */
+function planFor(d){
+  const gapWord = d.gap > 0
+    ? `いまの設計だと約 <b>${fmtMan(d.gap)}</b> の自助資金が不足する試算です`
+    : `いまの設計なら約 <b>${fmtMan(Math.abs(d.gap))}</b> の余裕がある試算です`;
+  const steps = [
+    `<b>① 現在地を固定する。</b>${gapWord}。まずこの数字をスクショして、3か月後にまた測る。`,
+    `<b>② 年金の“自分の見込み額”を確認する。</b>ねんきんネットで実額をチェック。本ツールは単身モデル 月14万（参考値）で計算しています。`,
+    `<b>③ 毎月の積立を1段だけ上げる。</b>あなたは現在 月${d.msave}万円。あと2万円で、老後の不足は大きく縮みます（上の改善シミュレーション参照）。`,
+    `<b>④ 新NISAを“仕組み”で使う。</b>毎月自動でつみたて設定。値動きは気にせず、続ける設計に。※運用は元本割れの可能性があり、本ツールは投資助言ではありません。`,
+    `<b>⑤ 老後の生活費の希望を見直す。</b>あなたは月${d.wish}万円希望。固定費を1つ削ると、必要額そのものが下がります。`
+  ];
+  return steps.map((s,i)=>`<div class="plan-step"><div class="plan-no">${i+1}</div><div class="plan-txt">${s}</div></div>`).join('');
+}
+
+/* ====== IMPACT COPY ====== */
+function impactCopy(d){
+  const stage = d.score < 35 ? "比較的しっかり備えられている段階"
+              : d.score < 70 ? "設計で十分に埋められる段階"
+              : "今から設計を始めたい段階";
+  const head = d.gap > 0
+    ? `あなたの場合、老後に自分で備える額は約 <b>${fmtMan(d.gap)}</b> 不足する試算です。`
+    : `あなたの場合、いまの設計で約 <b>${fmtMan(Math.abs(d.gap))}</b> の余裕がある試算です。`;
+  return head
+       + `老後資金リスク指数は <b>${d.score}</b>（${stage}）。`
+       + `年金（月14万・参考値）・退職金・貯蓄・積立を差し引いた数字で、すべて参考値です。`
+       + `不足があっても、積立と生活費の設計で埋められる範囲です。`;
+}
+
+/* ====== SHARE ====== */
+const SHARE_URL = "https://mihairisk001.github.io/solo-retirement-fund/"; /* ⚠️ 公開後にGitHub Pages実URLへ差し替え必須 */
+function shareText(d){
+  const g = d.gap > 0 ? `不足 約${fmtMan(d.gap)}` : `余裕 約${fmtMan(Math.abs(d.gap))}`;
+  return `【おひとり様老後 必要資金 計算機】\n`
+       + `私のひとり老後は「${g}」。\n`
+       + `老後資金リスク指数は ${d.score}/100。\n`
+       + `年金だけじゃ足りない分、いくら？ → ${SHARE_URL}\n`
+       + `#人生を数値化する研究所 #Takuma #おひとり様老後`;
+}
+
+/* ====== VALIDATION ====== */
+function validate(d){
+  if(d.age >= LIFE){
+    return "入力された年齢では試算できません。年齢を確認してください。";
+  }
+  if(d.wish < PENSION_SOLO_M){
+    return null; // 年金内で収まる希望はOK（不足0で表示）
+  }
+  return null;
+}
+
+/* ====== RENDER ====== */
+function render(d){
+  const tagEl = $('verdictTag');
+  tagEl.className = 'verdict-tag ' + (d.score<35?'tag-light':d.score<70?'tag-mid':'tag-heavy');
+  tagEl.textContent = d.score<35 ? '余裕あり LIGHT' : d.score<70 ? '要設計 MIDDLE' : '設計の余地大 HEAVY';
+
+  countUp($('bigNum'), Math.abs(Math.round(d.gap)), 1600, false);
+  const phaseNote = d.age >= RETIRE ? '<br>※すでに老後フェーズ：これは取り崩し試算です' : '';
+  $('bigCap').innerHTML = (d.gap > 0
+    ? '年金・退職金・貯蓄を引いて、自分で備える“不足額”です（参考値）'
+    : '年金・退職金・貯蓄を引いても“余裕がある額”です（参考値）') + phaseNote;
+
+  // donut
+  const arc = $('donutArc');
+  const C = 452;
+  arc.style.transition = 'none';
+  arc.style.strokeDashoffset = C;
+  void arc.getBoundingClientRect();
+  arc.style.transition = 'stroke-dashoffset 1.5s ease';
+  arc.style.strokeDashoffset = C - (C * d.score/100);
+  countUp($('donutScore'), d.score, 1500, false);
+
+  // breakdown bars
+  const maxV = Math.max(d.need, d.prepared, 1);
+  $('bdNeedV').textContent = fmtMan(d.need);
+  $('bdPrepV').textContent = fmtMan(d.prepared);
+  setTimeout(()=>{
+    $('bdNeedFill').style.width = (d.need/maxV*100)+'%';
+    $('bdPrepFill').style.width = (d.prepared/maxV*100)+'%';
+  }, 60);
+
+  // stats
+  $('statPension').textContent = fmtMan(d.pensionTotal);
+  $('statRetire').textContent = fmtMan(RETIRE_BENEFIT);
+  $('statSaveTotal').textContent = fmtMan(d.saveTotal);
+  countUp($('statYtr'), d.ytr, 1300, false);
+
+  $('impactLine').innerHTML = impactCopy(d);
+
+  // improve
+  const imp = computeImprove(d);
+  $('improveCut').textContent = fmtMan(Math.max(0, imp.cut));
+  countUp($('improveScore'), imp.scoreImp, 1400, false);
+  $('improveGap').textContent = imp.gap2 > 0 ? '不足 '+fmtMan(imp.gap2) : '余裕 '+fmtMan(Math.abs(imp.gap2));
+  $('improveSummary').innerHTML = `毎月の積立を <b style="color:var(--green)">+2万円</b>（月${imp.newMsave}万円）、老後の生活費を <b style="color:var(--green)">-3万円</b>（月${imp.newWish}万円）にするだけで、老後の不足は約 <b style="color:var(--green)">${fmtMan(Math.max(0,imp.cut))}</b> 縮む試算です。指数は約 ${imp.scoreImp} ポイント改善します。数字は参考値ですが、今日から動かせます。`;
+
+  $('planBox').innerHTML = planFor(d);
+  $('affZone').innerHTML = renderAff(d.score);
+
+  const nt = $('noteTitle');
+  if(d.score < 35){
+    nt.textContent = "おひとり様老後 必要資金｜余裕を“増やす”NISA設計";
+  } else if(d.score < 70){
+    nt.textContent = "おひとり様老後 必要資金｜不足を埋める5手順";
+  } else {
+    nt.textContent = "おひとり様老後 必要資金｜今からの立て直しプラン";
+  }
+}
+
+/* ====== EVENTS ====== */
+$('calcBtn').addEventListener('click', ()=>{
+  const d = compute();
+  const err = validate(d);
+  const errEl = $('inputErr');
+  if(err){ errEl.textContent = err; show(errEl); return; }
+  hide(errEl);
+  last = d;
+  show($('result'));
+  render(d);
+  $('result').scrollIntoView({behavior:'smooth', block:'start'});
+});
+
+$('shareX').addEventListener('click', ()=>{
+  if(!last) return;
+  const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText(last));
+  window.open(url, '_blank', 'noopener');
+});
+
+$('copyBtn').addEventListener('click', ()=>{
+  if(!last) return;
+  const txt = shareText(last);
+  navigator.clipboard.writeText(txt).then(showToast).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');showToast();}catch(e){}
+    document.body.removeChild(ta);
+  });
+});
+
+function showToast(){
+  const t=$('toast'); t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ====== RESTART (完全リセット) ====== */
+$('restartBtn').addEventListener('click', ()=>{
+  $('age').value=35;     $('ageV').textContent='35';
+  $('income').value=400; $('incomeV').textContent='400';
+  $('sav').value=300;    $('savV').textContent='300';
+  $('msave').value=3;    $('msaveV').textContent=fmtSave(3);
+  $('wish').value=25;    $('wishV').textContent='25';
+  $('affZone').innerHTML='';
+  $('planBox').innerHTML='';
+  $('impactLine').innerHTML='';
+  $('improveSummary').innerHTML='';
+  $('bigNum').textContent='0';
+  $('bigCap').textContent='年金・退職金・貯蓄を引いて、自分で備える額です';
+  $('donutScore').textContent='0';
+  $('bdNeedV').textContent='0万円'; $('bdPrepV').textContent='0万円';
+  $('bdNeedFill').style.width='0'; $('bdPrepFill').style.width='0';
+  $('statPension').textContent='0'; $('statRetire').textContent='0';
+  $('statSaveTotal').textContent='0'; $('statYtr').textContent='0';
+  $('improveCut').textContent='0万円'; $('improveScore').textContent='0'; $('improveGap').textContent='0万円';
+  const arc=$('donutArc'); arc.style.transition='none'; arc.style.strokeDashoffset=452;
+  const tagEl=$('verdictTag'); tagEl.className='verdict-tag'; tagEl.textContent='判定';
+  $('noteTitle').textContent='おひとり様老後 必要資金｜不足ゼロ設計の全手順';
+  hide($('inputErr'));
+  last=null;
+  hide($('result'));
+  $('inputSection').scrollIntoView({behavior:'smooth', block:'start'});
+});
+</script>
+</body>
+</html>
